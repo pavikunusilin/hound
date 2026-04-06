@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hound</string>
+    <string name="title_activity_main">Hound</string>
+    <string name="package_name">com.hound.app</string>
+    <string name="custom_url_scheme">com.hound.app</string>
+</resources>

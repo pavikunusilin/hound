@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hound</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hound" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --bg2: #181818;
+      --bg3: #222;
+      --text: #F0EDE8;
+      --muted: #888;
+      --amber: #E8A020;
+      --amber-dim: #7a5210;
+      --danger: #c0392b;
+      --done: #3a3a3a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 0 80px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.4;
+    }
+
+    header {
+      width: 100%;
+      max-width: 640px;
+      padding: 48px 24px 24px;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      border-bottom: 1px solid #2a2a2a;
+      animation: fadeDown 0.5s ease both;
+    }
+
+    .logo {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-size: 52px;
+      letter-spacing: -1px;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .logo span {
+      color: var(--amber);
+    }
+
+    .tagline {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 300;
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    main {
+      width: 100%;
+      max-width: 640px;
+      padding: 0 24px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    #input-screen {
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .section-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 36px 0 12px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 0;
+      border: 1px solid #2a2a2a;
+      transition: border-color 0.2s;
+    }
+
+    .add-row:focus-within {
+      border-color: var(--amber);
+    }
+
+    #task-input {
+      flex: 1;
+      background: var(--bg2);
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      font-size: 16px;
+      padding: 14px 16px;
+      caret-color: var(--amber);
+    }
+
+    #task-input::placeholder { color: var(--muted); }
+
+    .btn-add {
+      background: var(--amber);
+      color: #000;
+      border: none;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-add:hover { background: #f0aa28; }
+    .btn-add:active { transform: scale(0.97); }
+
+    #task-list {
+      list-style: none;
+      margin-top: 4px;
+    }
+
+    #task-list li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid #1e1e1e;
+      animation: slideIn 0.25s ease both;
+    }
+
+    .task-text {
+      flex: 1;
+      font-size: 16px;
+      font-family: 'Barlow', sans-serif;
+      font-weight: 300;
+    }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      color: #444;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+      transition: color 0.15s;
+      line-height: 1;
+    }
+
+    .btn-delete:hover { color: var(--danger); }
+
+    .empty-state {
+      padding: 32px 0;
+      color: var(--muted);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.05em;
+      text-align: center;
+      border-bottom: 1px solid #1e1e1e;
+    }
+
+    .btn-unleash {
+      margin-top: 32px;
+      width: 100%;
+      background: var(--amber);
+      color: #000;
+      border: none;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-size: 18px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 18px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn-unleash:hover { background: #f0aa28; }
+    .btn-unleash:active { transform: scale(0.99); }
+    .btn-unleash:disabled {
+      background: #333;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    #progress-screen {
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .hound-status {
+      margin-top: 32px;
+      padding: 16px;
+      background: var(--bg2);
+      border-left: 3px solid var(--amber);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hound-status .paw { font-size: 20px; }
+
+    .status-text {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .status-text strong {
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .progress-wrap {
+      margin-top: 24px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .progress-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .progress-pct {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: #2a2a2a;
+      width: 100%;
+    }
+
+    .progress-bar-fill {
+      height: 4px;
+      background: var(--amber);
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    #done-list {
+      list-style: none;
+      margin-top: 8px;
+    }
+
+    #done-list li {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 0;
+      border-bottom: 1px solid #1e1e1e;
+      transition: opacity 0.3s;
+      animation: slideIn 0.25s ease both;
+    }
+
+    #done-list li.checked {
+      opacity: 0.35;
+    }
+
+    #done-list li.checked .done-task-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .custom-check {
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid #444;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .custom-check.checked {
+      border-color: var(--amber);
+      background: var(--amber);
+    }
+
+    .custom-check .check-mark {
+      color: #000;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .custom-check.checked .check-mark { display: block; }
+
+    .done-task-text {
+      flex: 1;
+      font-family: 'Barlow', sans-serif;
+      font-size: 16px;
+      font-weight: 300;
+      transition: color 0.3s;
+      cursor: pointer;
+    }
+
+    .btn-calloff {
+      margin-top: 40px;
+      width: 100%;
+      background: none;
+      color: var(--muted);
+      border: 1px solid #2a2a2a;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 14px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .btn-calloff:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--bg3);
+      border: 1px solid var(--amber-dim);
+      color: var(--text);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.05em;
+      padding: 12px 20px;
+      white-space: nowrap;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      opacity: 0;
+      z-index: 100;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .all-done-banner {
+      display: none;
+      margin-top: 24px;
+      padding: 20px;
+      background: #1a1a0f;
+      border: 1px solid var(--amber-dim);
+      text-align: center;
+    }
+
+    .all-done-banner.visible { display: block; }
+
+    .all-done-banner p {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.1em;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+
+    .all-done-banner small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .notif-banner {
+      display: none;
+      margin-top: 20px;
+      padding: 14px 16px;
+      background: #1a120a;
+      border-left: 3px solid var(--amber-dim);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .notif-banner.visible { display: block; }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @media (max-width: 480px) {
+      .logo { font-size: 40px; }
+      header { padding: 32px 20px 20px; }
+      main { padding: 0 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">HOUND<span>.</span></div>
+    <div class="tagline">It won't let you forget.</div>
+  </header>
+
+  <main>
+
+    <div id="input-screen" class="screen active">
+      <p class="section-label">Today's tasks</p>
+      <div class="add-row">
+        <input id="task-input" type="text" placeholder="Add a task…" maxlength="120" autocomplete="off" />
+        <button class="btn-add" onclick="addTask()">+ Add</button>
+      </div>
+
+      <ul id="task-list"></ul>
+      <div class="empty-state" id="empty-msg">No tasks yet. Add something above.</div>
+
+      <button class="btn-unleash" id="unleash-btn" onclick="unleashHound()" disabled>
+        🐾 Unleash Hound
+      </button>
+    </div>
+
+    <div id="progress-screen" class="screen">
+
+      <div class="hound-status">
+        <span class="paw">🐾</span>
+        <div class="status-text">Hound is active — <strong>next check-in in <span id="next-in">—</span></strong></div>
+      </div>
+
+      <div class="notif-banner" id="notif-banner">
+        Notifications blocked. Enable them in your browser settings so Hound can reach you.
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span class="progress-label">Progress</span>
+          <span class="progress-pct" id="pct-label">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+      </div>
+
+      <p class="section-label" style="margin-top:28px;">Your tasks</p>
+      <ul id="done-list"></ul>
+
+      <div class="all-done-banner" id="all-done-banner">
+        <p>🐾 Hound is satisfied.</p>
+        <small>All tasks complete. Good work.</small>
+      </div>
+
+      <button class="btn-calloff" onclick="callOffHound()">✕ Call Off Hound</button>
+    </div>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const WAKING_START = 8;
+    const WAKING_END   = 22;
+    const MIN_GAP_MS   = 30 * 60 * 1000;
+    const MAX_GAP_MS   = 90 * 60 * 1000;
+
+    let tasks = [];
+    let houndActive = false;
+    let nextNotifTimer = null;
+    let countdownTimer = null;
+    let nextNotifAt = null;
+
+    const el = {
+      taskInput: document.getElementById('task-input'),
+      taskList: document.getElementById('task-list'),
+      emptyMsg: document.getElementById('empty-msg'),
+      unleashBtn: document.getElementById('unleash-btn'),
+      progressScreen: document.getElementById('progress-screen'),
+      doneList: document.getElementById('done-list'),
+      progressBar: document.getElementById('progress-bar'),
+      pctLabel: document.getElementById('pct-label'),
+      nextIn: document.getElementById('next-in'),
+      notifBanner: document.getElementById('notif-banner'),
+      allDoneBanner: document.getElementById('all-done-banner'),
+      toast: document.getElementById('toast'),
+    };
+
+    const messages = (done, total) => {
+      const left = total - done;
+      if (left === 0) return "Hound is satisfied. All tasks done. 🐾";
+      const pool = [
+        `${left} task${left !== 1 ? 's' : ''} left. Hound is watching. 🐾`,
+        `You've done ${done} of ${total}. Don't make Hound wait.`,
+        `${left} thing${left !== 1 ? 's' : ''} still undone. Hound noticed.`,
+        `Hound check-in: ${done}/${total} complete. Keep moving.`,
+        `Still ${left} to go. Hound doesn't forget.`,
+        `${done} down. ${left} to go. Hound's on your trail.`,
+      ];
+      return pool[Math.floor(Math.random() * pool.length)];
+    };
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+
+    function getDoneCount() {
+      return tasks.filter(t => t.done).length;
+    }
+
+    function save() {
+      localStorage.setItem('hound_tasks', JSON.stringify(tasks));
+      localStorage.setItem('hound_active', houndActive ? '1' : '0');
+    }
+
+    function load() {
+      try {
+        tasks = JSON.parse(localStorage.getItem('hound_tasks')) || [];
+        houndActive = localStorage.getItem('hound_active') === '1';
+      } catch(e) {
+        tasks = [];
+        houndActive = false;
+      }
+    }
+
+    function renderInputList() {
+      el.taskList.innerHTML = '';
+
+      if (tasks.length === 0) {
+        el.emptyMsg.style.display = 'block';
+        el.unleashBtn.disabled = true;
+        return;
+      }
+      el.emptyMsg.style.display = 'none';
+      el.unleashBtn.disabled = false;
+
+      tasks.forEach((t, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span class="task-text">${escHtml(t.text)}</span>
+          <button class="btn-delete" onclick="deleteTask(${i})" title="Remove">×</button>
+        `;
+        el.taskList.appendChild(li);
+      });
+    }
+
+    function addTask() {
+      const text = el.taskInput.value.trim();
+      if (!text) return;
+      tasks.push({ id: generateId(), text, done: false });
+      el.taskInput.value = '';
+      el.taskInput.focus();
+      save();
+      renderInputList();
+    }
+
+    function deleteTask(i) {
+      tasks.splice(i, 1);
+      save();
+      renderInputList();
+    }
+
+    el.taskInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') addTask();
+    });
+
+    function renderProgressList() {
+      el.doneList.innerHTML = '';
+      tasks.forEach(t => {
+        const li = document.createElement('li');
+        li.className = t.done ? 'checked' : '';
+        li.innerHTML = `
+          <div class="custom-check ${t.done ? 'checked' : ''}" onclick="toggleTask('${t.id}')">
+            <span class="check-mark">✓</span>
+          </div>
+          <span class="done-task-text" onclick="toggleTask('${t.id}')">${escHtml(t.text)}</span>
+        `;
+        el.doneList.appendChild(li);
+      });
+      updateProgress();
+    }
+
+    function toggleTask(id) {
+      const task = tasks.find(t => t.id === id);
+      if (task) {
+        task.done = !task.done;
+        save();
+        renderProgressList();
+        checkAllDone();
+      }
+    }
+
+    function updateProgress() {
+      const total = tasks.length;
+      const done = getDoneCount();
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      el.pctLabel.textContent = pct + '%';
+      el.progressBar.style.width = pct + '%';
+    }
+
+    function checkAllDone() {
+      const total = tasks.length;
+      const done = getDoneCount();
+      if (done === total && total > 0) {
+        el.allDoneBanner.classList.add('visible');
+        stopHound();
+        sendNotification("Hound", "Hound is satisfied. All tasks done. 🐾");
+      } else {
+        el.allDoneBanner.classList.remove('visible');
+      }
+    }
+
+    async function unleashHound() {
+      if (tasks.length === 0) return;
+      houndActive = true;
+      save();
+      showScreen('progress');
+      renderProgressList();
+
+      const granted = await requestNotifPermission();
+      if (!granted) {
+        el.notifBanner.classList.add('visible');
+      }
+      scheduleNext();
+    }
+
+    function stopHound() {
+      clearTimeout(nextNotifTimer);
+      clearInterval(countdownTimer);
+      nextNotifTimer = null;
+      countdownTimer = null;
+      nextNotifAt = null;
+      el.nextIn.textContent = 'paused';
+    }
+
+    function callOffHound() {
+      stopHound();
+      tasks = [];
+      houndActive = false;
+      save();
+      showScreen('input');
+      renderInputList();
+    }
+
+    function scheduleNext() {
+      clearTimeout(nextNotifTimer);
+      clearInterval(countdownTimer);
+
+      const gap = MIN_GAP_MS + Math.random() * (MAX_GAP_MS - MIN_GAP_MS);
+      nextNotifAt = Date.now() + gap;
+
+      nextNotifTimer = setTimeout(() => {
+        fireNotif();
+        if (houndActive) scheduleNext();
+      }, gap);
+
+      startCountdown();
+    }
+
+    function fireNotif() {
+      const now = new Date();
+      const hr = now.getHours();
+      if (hr < WAKING_START || hr >= WAKING_END) {
+        scheduleNext();
+        return;
+      }
+      const total = tasks.length;
+      const done = getDoneCount();
+      sendNotification("Hound 🐾", messages(done, total));
+    }
+
+    async function requestNotifPermission() {
+      if (!('Notification' in window)) return false;
+      if (Notification.permission === 'granted') return true;
+      if (Notification.permission === 'denied') return false;
+      const result = await Notification.requestPermission();
+      return result === 'granted';
+    }
+
+    function sendNotification(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      new Notification(title, { body });
+    }
+
+    function startCountdown() {
+      clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        if (!nextNotifAt) return;
+        const diff = nextNotifAt - Date.now();
+        if (diff <= 0) {
+          el.nextIn.textContent = 'soon';
+          return;
+        }
+        const m = Math.floor(diff / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        el.nextIn.textContent = `${m}m ${s}s`;
+      }, 1000);
+    }
+
+    function showScreen(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(name + '-screen').classList.add('active');
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    load();
+    if (houndActive && tasks.length > 0) {
+      showScreen('progress');
+      renderProgressList();
+      checkAllDone();
+      scheduleNext();
+      requestNotifPermission().then(ok => {
+        if (!ok) el.notifBanner.classList.add('visible');
+      });
+    } else {
+      houndActive = false;
+      showScreen('input');
+      renderInputList();
+    }
+  </script>
+</body>
+</html>
